@@ -1,0 +1,11 @@
+Materials Band Gap Prediction - Model Comparison
+===================================================
+Linear Regression: MAE=0.232 eV, R2=0.985
+Random Forest: MAE=0.285 eV, R2=0.976
+
+Top features driving predictions (Random Forest importance):
+  electronegativity_diff: 0.524
+  ionic_character: 0.420
+  avg_atomic_radius: 0.041
+  lattice_mismatch: 0.008
+  coordination_number: 0.007
