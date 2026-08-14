@@ -124,10 +124,11 @@ the interpretation, not the leaderboard number.
 
 ## Interactive explainer
 
-The scientific story, including a live band-gap explorer where you can move
-the descriptors and watch the predicted gap respond, lives in
-[docs/index.html](docs/index.html). Enable GitHub Pages from the `docs/`
-folder to publish it.
+**Try it live: [jeelswami.github.io/Materials-Band-Gap-Prediction-ML-](https://jeelswami.github.io/Materials-Band-Gap-Prediction-ML-/)**
+
+The scientific story as an interactive page: move the four descriptors and
+watch the predicted band gap respond, with real materials marked on the
+scale for comparison. Source in [docs/index.html](docs/index.html).
 
 ## How to run
 
