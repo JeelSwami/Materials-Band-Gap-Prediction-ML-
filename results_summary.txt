@@ -1,11 +1,30 @@
 Materials Band Gap Prediction - Model Comparison
 ===================================================
-Linear Regression: MAE=0.232 eV, R2=0.985
-Random Forest: MAE=0.285 eV, R2=0.976
+Linear Regression: MAE=0.257 eV, R2=0.980
+Random Forest: MAE=0.306 eV, R2=0.971
+
+Physics recovery: linear regression coefficients vs. the
+generator's ground truth, for the independently sampled
+descriptors (deviations come from noise and from clipping
+closed gaps to zero for metals):
+  avg_atomic_radius        fitted -1.021   true -1.100
+  size_mismatch            fitted -4.090   true -4.000
+  coordination_number      fitted -0.115   true -0.150
+
+Collinearity lesson: ionic_character is a deterministic
+function of electronegativity_diff, so their individual
+coefficients are not identifiable. The fit splits their joint
+effect arbitrarily between them (and the intercept):
+  electronegativity_diff   fitted +0.014   true +2.200
+  ionic_character          fitted +8.585   true +3.000
+  intercept                fitted +2.483   true +1.900
+Predictions are unaffected; attribution to individual
+collinear features is meaningless. The same effect splits the
+random forest importance between these two features below.
 
 Top features driving predictions (Random Forest importance):
-  electronegativity_diff: 0.524
+  electronegativity_diff: 0.530
   ionic_character: 0.420
-  avg_atomic_radius: 0.041
-  lattice_mismatch: 0.008
-  coordination_number: 0.007
+  avg_atomic_radius: 0.038
+  size_mismatch: 0.009
+  coordination_number: 0.003

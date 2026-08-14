@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Band Gap Explorer</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11, 11, 11, 0.10);
+    --accent: #2a78d6;
+    --accent-soft: #cde2fb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink: #ffffff;
+      --ink-2: #c3c2b7;
+      --muted: #898781;
+      --grid: #2c2c2a;
+      --axis: #383835;
+      --border: rgba(255, 255, 255, 0.10);
+      --accent: #3987e5;
+      --accent-soft: #184f95;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #ffffff;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --accent: #3987e5;
+    --accent-soft: #184f95;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font: 17px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+    padding: 0 1.25rem 4rem;
+  }
+  main { max-width: 780px; margin: 0 auto; }
+  header { padding: 3.5rem 0 1rem; }
+  h1 { font-size: 1.9rem; line-height: 1.25; letter-spacing: -0.01em; }
+  .kicker {
+    color: var(--muted); text-transform: uppercase; font-size: 0.78rem;
+    letter-spacing: 0.08em; margin-bottom: 0.6rem;
+  }
+  .lede { color: var(--ink-2); font-size: 1.08rem; margin-top: 0.8rem; }
+  h2 { font-size: 1.32rem; margin: 2.6rem 0 0.7rem; letter-spacing: -0.005em; }
+  p { margin: 0.75rem 0; }
+  p, li { color: var(--ink-2); }
+  strong { color: var(--ink); font-weight: 600; }
+  a { color: var(--accent); }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem 1.5rem;
+    margin: 1.4rem 0;
+  }
+  .desc-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 0.9rem; margin: 1.2rem 0;
+  }
+  .desc { padding: 1rem 1.1rem; }
+  .desc h3 { font-size: 0.98rem; margin-bottom: 0.35rem; }
+  .desc p { font-size: 0.9rem; margin: 0; }
+  .desc .sign { color: var(--muted); font-size: 0.8rem; display: block; margin-top: 0.5rem; }
+  /* --- explorer --- */
+  .controls { display: grid; gap: 1.1rem; margin-top: 1.1rem; }
+  .control label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 0.92rem; font-weight: 600; color: var(--ink); margin-bottom: 0.3rem;
+  }
+  .control label output { font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .control .hint { font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 0.2rem; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .cn-group { display: flex; gap: 0.5rem; }
+  .cn-group button {
+    flex: 1; padding: 0.45rem 0; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--ink-2); font: inherit; font-size: 0.9rem;
+  }
+  .cn-group button[aria-pressed="true"] {
+    background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600;
+  }
+  .readout { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 1.5rem; }
+  .hero { font-size: 2.6rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
+  .hero small { font-size: 1.2rem; font-weight: 500; color: var(--ink-2); }
+  .verdict { font-size: 0.95rem; color: var(--ink-2); }
+  .ionic-note { font-size: 0.85rem; color: var(--muted); width: 100%; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--muted); }
+  svg .val { font-variant-numeric: tabular-nums; }
+  figure { margin: 1.6rem 0 0; overflow-x: auto; }
+  #strip, #pauling { min-width: 560px; }
+  figcaption { font-size: 0.82rem; color: var(--muted); margin-top: 0.5rem; }
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--grid); }
+  th { color: var(--muted); font-weight: 600; font-size: 0.82rem; }
+  td { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  td:first-child { color: var(--ink); font-variant-numeric: normal; }
+  ol.refs { padding-left: 1.2rem; font-size: 0.9rem; }
+  ol.refs li { margin: 0.5rem 0; }
+  footer { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--grid); font-size: 0.85rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="kicker">Materials informatics, hands on</div>
+  <h1>What sets a material's band gap?</h1>
+  <p class="lede">
+    The band gap decides what a material can do: whether it conducts,
+    insulates, absorbs sunlight, or emits light. This page walks through the
+    physics behind a small machine-learning project that predicts the gap
+    from four cheap descriptors, and lets you drive the model yourself.
+  </p>
+</header>
+
+<h2>A one-number personality test for solids</h2>
+<p>
+  Electrons in a crystal fill bands of allowed energies. The gap between the
+  highest filled band and the lowest empty one is the <strong>band gap</strong>.
+  No gap and the material is a metal. A small gap and it is a semiconductor
+  you can switch, dope, and build chips from. A huge gap and it is a
+  transparent insulator. Real materials cover the whole range:
+</p>
+
+<figure>
+  <svg id="strip" viewBox="0 0 780 150" role="img"
+       aria-label="Band gap scale from 0 to 9 electron volts with reference materials and a live marker for your compound">
+    <!-- zones -->
+    <line x1="40" y1="92" x2="740" y2="92" stroke="var(--axis)" stroke-width="1.5"/>
+    <g id="ticks"></g>
+    <g id="materials"></g>
+    <!-- live marker -->
+    <g id="liveMarker">
+      <line y1="38" y2="92" stroke="var(--accent)" stroke-width="2"/>
+      <circle cy="92" r="5" fill="var(--accent)"/>
+      <text y="30" text-anchor="middle" class="val" style="fill: var(--accent); font-weight: 600;">you</text>
+    </g>
+    <text x="40" y="145">0 = metal</text>
+    <text x="390" y="145" text-anchor="middle">semiconductors</text>
+    <text x="740" y="145" text-anchor="end">insulators</text>
+  </svg>
+  <figcaption>
+    Approximate room-temperature gaps. The blue marker is the compound you
+    build in the explorer below. The metal / semiconductor / insulator
+    boundaries are conventions, not sharp lines.
+  </figcaption>
+</figure>
+
+<h2>Four knobs chemistry gives you</h2>
+<p>
+  A materials-informatics model does not see the crystal. It sees numbers
+  derived from composition. Each descriptor in this project encodes a real
+  solid-state trend, with the sign it has in nature:
+</p>
+<div class="desc-grid">
+  <div class="card desc">
+    <h3>Electronegativity difference</h3>
+    <p>The more unequal the tug-of-war for electrons, the more ionic the bond
+    and the wider the gap. Watch Ge (0.67 eV), GaAs (1.42 eV), ZnSe (2.7 eV):
+    same electron count, rising ionicity, rising gap.</p>
+    <span class="sign">Gap: rises. Pauling [1], Phillips [2]</span>
+  </div>
+  <div class="card desc">
+    <h3>Average atomic radius</h3>
+    <p>Bigger atoms have more diffuse orbitals, wider bands, smaller gaps.
+    Column IV tells the story: diamond 5.5, Si 1.1, Ge 0.67, grey Sn 0 eV.</p>
+    <span class="sign">Gap: falls</span>
+  </div>
+  <div class="card desc">
+    <h3>Coordination number</h3>
+    <p>More neighbors, more orbital overlap, wider bands. Four-coordinated
+    wurtzite ZnO has a 3.4 eV direct gap; six-coordinated rocksalt ZnO drops
+    to 2.7 eV indirect [3].</p>
+    <span class="sign">Gap: falls</span>
+  </div>
+  <div class="card desc">
+    <h3>Atomic size mismatch</h3>
+    <p>Very different atomic sizes strain bonds and disorder sites, nudging
+    the gap down. A weak, secondary effect, included as one.</p>
+    <span class="sign">Gap: falls, slightly</span>
+  </div>
+</div>
+
+<h2>Drive the model</h2>
+<p>
+  These sliders feed the exact physical model that generated the project's
+  dataset (before noise). Ionic character is computed from your
+  electronegativity difference with Pauling's relation, so the first slider
+  moves two descriptors at once, which matters later.
+</p>
+
+<div class="card">
+  <div class="controls">
+    <div class="control">
+      <label>Electronegativity difference Δχ <output id="outChi">1.30</output></label>
+      <input type="range" id="chi" min="0.1" max="2.5" step="0.01" value="1.3"
+             aria-label="Electronegativity difference">
+      <div class="hint">CsF sits near 3.2, GaAs near 0.4, pure Si at 0</div>
+    </div>
+    <div class="control">
+      <label>Average atomic radius <output id="outRad">1.40 Å</output></label>
+      <input type="range" id="rad" min="0.6" max="2.2" step="0.01" value="1.4"
+             aria-label="Average atomic radius in angstroms">
+      <div class="hint">Small atoms like C and O sit left, heavy atoms like Te sit right</div>
+    </div>
+    <div class="control">
+      <label>Atomic size mismatch <output id="outMis">5%</output></label>
+      <input type="range" id="mis" min="0" max="0.15" step="0.005" value="0.05"
+             aria-label="Fractional atomic size mismatch">
+      <div class="hint">How different the two atoms are in size, as a fraction</div>
+    </div>
+    <div class="control">
+      <label>Coordination number</label>
+      <div class="cn-group" role="group" aria-label="Coordination number">
+        <button type="button" data-cn="4" aria-pressed="true">4, zincblende</button>
+        <button type="button" data-cn="6" aria-pressed="false">6, rocksalt</button>
+        <button type="button" data-cn="8" aria-pressed="false">8, CsCl</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="readout">
+    <div class="hero"><span id="gapVal">–</span> <small>eV</small></div>
+    <div class="verdict" id="verdict"></div>
+    <div class="ionic-note" id="ionicNote"></div>
+  </div>
+
+  <figure>
+    <svg id="pauling" viewBox="0 0 780 190" role="img"
+         aria-label="Pauling ionic character versus electronegativity difference, with the current slider value marked">
+      <g id="pGrid"></g>
+      <path id="pCurve" fill="none" stroke="var(--accent)" stroke-width="2"/>
+      <circle id="pDot" r="5" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
+      <text id="pDotLabel" class="val" style="fill: var(--ink); font-weight: 600;"></text>
+      <text x="40" y="185">0</text>
+      <text x="740" y="185" text-anchor="end">Δχ = 2.5</text>
+      <text x="40" y="14">Ionic character, f = 1 − exp(−0.25 Δχ²)</text>
+    </svg>
+    <figcaption>
+      Pauling's relation saturates: past Δχ ≈ 2 a bond is already mostly
+      ionic, so extra electronegativity difference buys less and less.
+    </figcaption>
+  </figure>
+</div>
+
+<h2>What the machine learned, and what it could not</h2>
+<p>
+  The project trains linear regression and a random forest on 400 synthetic
+  compounds from this model plus noise. Linear regression wins (MAE 0.257 eV,
+  R² 0.980, against 0.306 eV and 0.971 for the forest), and it should: the
+  generator is linear in these descriptors, so the simple model is the
+  correct model class. Because the ground truth is known, we can also ask a
+  question real studies cannot: did the fit recover the physics?
+</p>
+<p>For the three independent descriptors, cleanly:</p>
+<table>
+  <thead><tr><th>Coefficient (eV per unit)</th><th>Fitted</th><th>True</th></tr></thead>
+  <tbody>
+    <tr><td>Average atomic radius</td><td>−1.02</td><td>−1.10</td></tr>
+    <tr><td>Size mismatch</td><td>−4.09</td><td>−4.00</td></tr>
+    <tr><td>Coordination number</td><td>−0.115</td><td>−0.150</td></tr>
+  </tbody>
+</table>
+<p>
+  For the other two, not at all: the fit assigned electronegativity
+  difference +0.01 and ionic character +8.59, against true values of +2.20
+  and +3.00. That failure is the best lesson in the project. You just drove
+  both descriptors with one slider; they are two functions of the same
+  underlying quantity, and no fit can untangle two features that always move
+  together. Predictions are unaffected, but attribution to either feature
+  alone is meaningless. Real materials feature sets are full of such
+  correlated descriptors, which is why feature-importance plots deserve
+  skepticism, and why methods like permutation importance and SHAP exist.
+</p>
+<p>
+  One more honest artifact: for metals, plain linear regression happily
+  predicts negative gaps, which do not exist. The standard fix is to first
+  classify metal versus nonmetal, then regress the gap only for nonmetals,
+  exactly how Zhuo, Mansouri Tehrani, and Brgoch built their model on 3,896
+  experimentally measured gaps [4]. And a scale check: on Matbench's
+  benchmark of experimental gaps, strong composition-only models reach about
+  0.29 to 0.45 eV MAE [5]. This project's cleaner number is the toy dataset
+  talking, not superior modeling.
+</p>
+
+<h2>References</h2>
+<ol class="refs">
+  <li>L. Pauling, <em>The Nature of the Chemical Bond</em>, 3rd ed., Cornell
+      University Press (1960).</li>
+  <li>J. C. Phillips, Ionicity of the Chemical Bond in Crystals,
+      <a href="https://link.aps.org/doi/10.1103/RevModPhys.42.317">Rev. Mod.
+      Phys. 42, 317 (1970)</a>.</li>
+  <li>A. Segura et al., Optical properties and electronic structure of
+      rock-salt ZnO under pressure,
+      <a href="https://doi.org/10.1063/1.1591995">Appl. Phys. Lett. 83, 278
+      (2003)</a>.</li>
+  <li>Y. Zhuo, A. Mansouri Tehrani, J. Brgoch, Predicting the Band Gaps of
+      Inorganic Solids by Machine Learning,
+      <a href="https://pubs.acs.org/doi/10.1021/acs.jpclett.8b00124">J. Phys.
+      Chem. Lett. 9, 1668 (2018)</a>.</li>
+  <li><a href="https://matbench.materialsproject.org/Leaderboards%20Per-Task/matbench_v0.1_matbench_expt_gap/">
+      Matbench experimental band gap leaderboard</a>.</li>
+</ol>
+
+<footer>
+  Jeel Swami ·
+  <a href="https://github.com/JeelSwami/Materials-Band-Gap-Prediction-ML-">
+  Code, data, and the full pipeline on GitHub</a>. All model numbers on this
+  page come from an actual run of the repository script.
+</footer>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // Strip geometry: map 0..9 eV onto x = 40..740
+  var X0 = 40, X1 = 740, EMAX = 9;
+  function xOf(ev) { return X0 + (X1 - X0) * (ev / EMAX); }
+
+  // Reference materials, approximate room-temperature gaps (eV).
+  // Alternating label heights avoid collisions on the strip.
+  var MATERIALS = [
+    { name: "α-Sn", gap: 0.0,  lift: 0 },
+    { name: "Ge",   gap: 0.67, lift: 1 },
+    { name: "Si",   gap: 1.12, lift: 0 },
+    { name: "GaAs", gap: 1.42, lift: 1 },
+    { name: "ZnSe", gap: 2.7,  lift: 0 },
+    { name: "ZnO",  gap: 3.37, lift: 1 },
+    { name: "diamond", gap: 5.5, lift: 0 }
+  ];
+
+  var svgNS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, text) {
+    var n = document.createElementNS(svgNS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  // Axis ticks every 1 eV
+  var ticks = document.getElementById("ticks");
+  for (var ev = 0; ev <= EMAX; ev++) {
+    ticks.appendChild(el("line", { x1: xOf(ev), x2: xOf(ev), y1: 92, y2: 97,
+      stroke: "var(--axis)", "stroke-width": 1 }));
+    ticks.appendChild(el("text", { x: xOf(ev), y: 112, "text-anchor": "middle",
+      "class": "val" }, String(ev)));
+  }
+
+  // Material markers
+  var mats = document.getElementById("materials");
+  MATERIALS.forEach(function (m) {
+    var x = xOf(m.gap), labelY = m.lift ? 62 : 78;
+    mats.appendChild(el("circle", { cx: x, cy: 92, r: 4, fill: "var(--muted)" }));
+    mats.appendChild(el("line", { x1: x, x2: x, y1: labelY + 4, y2: 87,
+      stroke: "var(--grid)", "stroke-width": 1 }));
+    mats.appendChild(el("text", { x: x, y: labelY, "text-anchor": "middle" }, m.name));
+  });
+
+  // Pauling curve geometry: Δχ 0..2.5 → x 40..740, f 0..1 → y 160..30
+  var PX0 = 40, PX1 = 740, PY0 = 160, PY1 = 30, CHIMAX = 2.5;
+  function pX(chi) { return PX0 + (PX1 - PX0) * (chi / CHIMAX); }
+  function pY(f) { return PY0 - (PY0 - PY1) * f; }
+  function ionicOf(chi) { return 1 - Math.exp(-0.25 * chi * chi); }
+
+  var grid = document.getElementById("pGrid");
+  [0.25, 0.5, 0.75, 1].forEach(function (f) {
+    grid.appendChild(el("line", { x1: PX0, x2: PX1, y1: pY(f), y2: pY(f),
+      stroke: "var(--grid)", "stroke-width": 1 }));
+  });
+  grid.appendChild(el("line", { x1: PX0, x2: PX1, y1: PY0, y2: PY0,
+    stroke: "var(--axis)", "stroke-width": 1.5 }));
+
+  var d = "";
+  for (var i = 0; i <= 120; i++) {
+    var chi = CHIMAX * i / 120;
+    d += (i ? "L" : "M") + pX(chi).toFixed(1) + " " + pY(ionicOf(chi)).toFixed(1);
+  }
+  document.getElementById("pCurve").setAttribute("d", d);
+
+  // The data generator's physics model (see src/materials_bandgap_prediction.py)
+  function bandGap(chi, rad, mis, cn) {
+    var f = ionicOf(chi);
+    var g = 2.2 * chi - 1.1 * rad + 3.0 * f - 4.0 * mis - 0.15 * (cn - 6) + 1.0;
+    return { gap: Math.max(0, g), raw: g, ionic: f };
+  }
+
+  function classify(gap) {
+    if (gap <= 0) return "a metal: the gap has closed";
+    if (gap < 0.5) return "a narrow-gap semiconductor, infrared territory";
+    if (gap < 2.0) return "a classic semiconductor, transistor and solar-cell territory";
+    if (gap < 4.0) return "a wide-gap semiconductor, think UV optoelectronics";
+    return "an insulator: transparent and hard to dope";
+  }
+
+  var chiIn = document.getElementById("chi"),
+      radIn = document.getElementById("rad"),
+      misIn = document.getElementById("mis"),
+      cnBtns = Array.prototype.slice.call(document.querySelectorAll(".cn-group button")),
+      currentCN = 4;
+
+  var live = document.getElementById("liveMarker");
+
+  function update() {
+    var chi = parseFloat(chiIn.value),
+        rad = parseFloat(radIn.value),
+        mis = parseFloat(misIn.value),
+        r = bandGap(chi, rad, mis, currentCN);
+
+    document.getElementById("outChi").textContent = chi.toFixed(2);
+    document.getElementById("outRad").textContent = rad.toFixed(2) + " Å";
+    document.getElementById("outMis").textContent = Math.round(mis * 100) + "%";
+    document.getElementById("gapVal").textContent = r.gap.toFixed(2);
+    document.getElementById("verdict").textContent = "Your compound is " + classify(r.gap) + ".";
+    document.getElementById("ionicNote").textContent =
+      "Ionic character from Pauling's relation: " + (100 * r.ionic).toFixed(0) +
+      "% ionic" + (r.raw < 0
+        ? ". The unclipped model says " + r.raw.toFixed(2) + " eV: bands overlap, so the gap is zero."
+        : ".");
+
+    live.setAttribute("transform", "translate(" + xOf(Math.min(r.gap, EMAX)) + " 0)");
+
+    var dot = document.getElementById("pDot"),
+        label = document.getElementById("pDotLabel"),
+        dx = pX(chi), dy = pY(r.ionic);
+    dot.setAttribute("cx", dx);
+    dot.setAttribute("cy", dy);
+    label.setAttribute("x", dx + (chi > 2.1 ? -10 : 10));
+    label.setAttribute("y", dy - 10);
+    label.setAttribute("text-anchor", chi > 2.1 ? "end" : "start");
+    label.textContent = (100 * r.ionic).toFixed(0) + "%";
+  }
+
+  [chiIn, radIn, misIn].forEach(function (inp) {
+    inp.addEventListener("input", update);
+  });
+  cnBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentCN = parseInt(btn.getAttribute("data-cn"), 10);
+      cnBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+      update();
+    });
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
